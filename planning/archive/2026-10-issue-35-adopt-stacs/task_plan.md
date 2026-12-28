@@ -19,7 +19,7 @@ href `build_item` sets (pystac 1.12.0 best-practice layout). stacs fetches item 
 links, so this is fixed first and ships as release v1.0.4 at merge (v1.1.0 is reserved).
 
 Decisions: pin stacs `v0.1.0` (issue; matches stac_dem_bc), run via `uvx`; host stays
-`root@146.190.12.8`.
+`<user>@<host>`.
 
 ## Phase 1: Fix the item links (blocker)
 - [x] `item_create.py`: keep `build_item`'s tree-path self href after `collection.add_item()`, in both rebuild and additive modes, so collection item links and item self links name the file that gets synced
@@ -31,7 +31,7 @@ Decisions: pin stacs `v0.1.0` (issue; matches stac_dem_bc), run via `uvx`; host 
 - [x] `stacs.toml` at the repo root:
   - `[catalogue]`: api `https://images.a11s.one`, collection_id `imagery-uav-bc-prod`, bucket_url `https://imagery-uav-bc.s3.amazonaws.com`
   - `[assets]`: `require = "image"` (no forbid; nothing has been retired)
-  - `[transport]`: host `root@146.190.12.8`, db `stac`, env_file `/opt/geoserv/.env`, workdir `/opt/geoserv/scripts`, path_prepend `/root/.local/bin`, pg `localhost:5432` as `stac`, `password_env = "POSTGRES_PASSWORD"`, `pypgstac = ["uv","run","pypgstac"]`
+  - `[transport]`: host `<user>@<host>`, db `stac`, env_file `/opt/geoserv/.env`, workdir `/opt/geoserv/scripts`, path_prepend `~/.local/bin`, pg `localhost:5432` as `stac`, `password_env = "POSTGRES_PASSWORD"`, `pypgstac = ["uv","run","pypgstac"]`
 - [x] Prove the config is wired, not just present, on scratch copies:
   - `stacs audit` passes the prod items
   - it fails when one middle-sorted item names another collection

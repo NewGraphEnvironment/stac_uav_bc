@@ -6,7 +6,7 @@ STAC API for UAV imagery at [images.a11s.one](https://images.a11s.one).
 
 ## Current Stack (geoserv, 2026)
 
-Containers on the droplet (`root@146.190.12.8`, hostname `geopro`):
+Containers on the catalogue host (`<user>@<host>`):
 
 | Container | Image | Port | Serves |
 |---|---|---|---|
@@ -152,7 +152,7 @@ ODM carves the flight into ~250-image submodels (100 m overlap), processes each 
 ### Gotchas
 
 - **s3://imagery-uav-bc has ACLs disabled** — public read comes from the bucket policy. Never pass `--acl`; `put-object-acl` fails with `AccessControlListNotSupported`.
-- **TiTiler caches failed lookups**: if a COG is probed before its upload finishes, GDAL caches the 403 and the URL stays broken. Fix: `ssh root@146.190.12.8 docker restart geoserv-titiler`.
+- **TiTiler caches failed lookups**: if a COG is probed before its upload finishes, GDAL caches the 403 and the URL stays broken. Fix: `ssh <user>@<host> docker restart geoserv-titiler`.
 - Collection deletion is `scripts/config/collection_unregister.sh` (#48), the one script here that destroys a collection: it reports first, deletes with `--yes`, refuses the collection `stacs.toml` names, and refuses `--yes` while the configured collection is not served or lacks an item for any item id the target holds. A full rebuild from the registry and the bucket is `scripts/catalogue_release.sh`.
 - `item_unregister.sh` passes the collection to `pgstac.delete_item`: while two collections hold the same item ids (a rename's window), the one-argument form matches two rows, raises, and reports the item as missing.
 
