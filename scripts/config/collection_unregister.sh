@@ -3,7 +3,7 @@
 # (pgstac) on the geoserv droplet. THE ONE SCRIPT HERE THAT DESTROYS A COLLECTION.
 #
 # It exists for a rename (#48): once the new collection is registered and verified and
-# every consumer names it, the old collection's rows come out. Registration (stacs) is
+# every consumer names it, the old collection's rows come out. Registration (stacs register) is
 # upsert-only, so nothing in the routine path can call this; deletion goes through pgstac
 # SQL (delete_collection), as item_unregister.sh goes through delete_item.
 #
@@ -87,7 +87,8 @@ main() {
   # Interpolated into SQL, so allowlisted rather than escaped.
   case "$TARGET" in ''|*[!A-Za-z0-9_-]*) refuse "suspicious collection id: '$TARGET'" ;; esac
 
-  # Host, db, api and the live collection id are the write path's own (#35).
+  # Host, db, api and the live collection id are the write path's own (#35): the host as
+  # stacs finds it (stac_host.sh), the rest from the config.
   local CFG
   # Joined with a character no setting contains, so a blank one stays in its position (a
   # whitespace IFS would collapse it and shift the rest into the wrong names).
@@ -95,11 +96,12 @@ main() {
 import sys, tomllib
 t = tomllib.load(open(sys.argv[1], "rb"))
 c, tr = t["catalogue"], t["transport"]
-print("|".join([tr["host"], tr["db"], c["api"].rstrip("/"), c["collection_id"]]))' "$CONFIG") \
-    || refuse "could not read [transport] host, db and [catalogue] api, collection_id from $CONFIG"
-  IFS='|' read -r HOST DB API LIVE_ID <<< "$CFG"
-  [ -n "$HOST" ] && [ -n "$DB" ] && [ -n "$API" ] && [ -n "$LIVE_ID" ] \
-    || refuse "a blank setting in $CONFIG (host='$HOST' db='$DB' api='$API' collection_id='$LIVE_ID')"
+print("|".join([tr["db"], c["api"].rstrip("/"), c["collection_id"]]))' "$CONFIG") \
+    || refuse "could not read [transport] db and [catalogue] api, collection_id from $CONFIG"
+  IFS='|' read -r DB API LIVE_ID <<< "$CFG"
+  [ -n "$DB" ] && [ -n "$API" ] && [ -n "$LIVE_ID" ] \
+    || refuse "a blank setting in $CONFIG (db='$DB' api='$API' collection_id='$LIVE_ID')"
+  HOST=$("$REPO/scripts/config/stac_host.sh" "$CONFIG") || refuse "no STAC host to reach"
   case "$DB" in *[!A-Za-z0-9_]*) refuse "suspicious database name: '$DB'" ;; esac
   [ "$TARGET" != "$LIVE_ID" ] \
     || refuse "$TARGET is the collection $CONFIG names, the live one; this script drops only a collection the release no longer publishes"
@@ -182,6 +184,7 @@ selftest_cleanup() {
 
 selftest() {
   SELFTEST_DONE=0
+  unset STACS_HOST   # the machine's own saved host; the cases that want one set it
   SELFTEST_TD=$(mktemp -d "${TMPDIR:-/tmp}/collection_unregister.XXXXXX")
   local td="$SELFTEST_TD"
   trap selftest_cleanup EXIT
@@ -236,15 +239,30 @@ TOML
       echo "  ok: $name"
     fi
   }
+  STUB_HOST=root@example
   STUB_LIVE=stac-live-bc; STUB_LIVE_STATUS=200; STUB_COUNT=245; STUB_ROWS=1
   STUB_MISSING=0; STUB_MISSING_REVERSED=0; STUB_STICKY=0; STUB_STICKY_API=0
   run "a suspicious id refuses" 1 "suspicious collection id" 0 "bad;id"
   run "two ids refuse with usage" 1 "usage:" 0 "stac-old-bc" "stac-older-bc"
   RUN_CONFIG="$td/no-such.toml"
   run "an unreadable toml refuses" 1 "could not read" 0 "stac-old-bc"
-  printf '[catalogue]\napi = "https://api.example"\ncollection_id = "stac-live-bc"\n[transport]\nhost = ""\ndb = "stac"\n' > "$td/blank.toml"
+  printf '[catalogue]\napi = "https://api.example"\ncollection_id = "stac-live-bc"\n[transport]\nhost = "root@example"\ndb = ""\n' > "$td/blank.toml"
   RUN_CONFIG="$td/blank.toml"
-  run "a blank setting refuses, under its own name" 1 "host=''" 0 "stac-old-bc"
+  run "a blank setting refuses, under its own name" 1 "db=''" 0 "stac-old-bc"
+  # The host: the config's when it has one, else STACS_HOST, else a refusal naming the variable.
+  sed '/^host = /d' "$td/stacs.toml" > "$td/nohost.toml"
+  sed 's/^host = .*/host = ""/' "$td/stacs.toml" > "$td/blankhost.toml"
+  RUN_CONFIG="$td/nohost.toml"
+  run "no host in the config or the environment refuses" 1 "set STACS_HOST" 0 "stac-old-bc"
+  RUN_CONFIG="$td/blankhost.toml"
+  run "a blank host and no variable refuses" 1 "set STACS_HOST" 0 "stac-old-bc"
+  export STACS_HOST=saved@host.example
+  run "a blank host takes the variable's" 0 "on saved@host.example" 0 "stac-old-bc"
+  RUN_CONFIG="$td/nohost.toml"
+  run "a missing host takes the variable's" 0 "on saved@host.example" 0 "stac-old-bc"
+  RUN_CONFIG=""
+  run "the config's host wins over the variable" 0 "on $STUB_HOST" 0 "stac-old-bc"
+  unset STACS_HOST
   RUN_CONFIG=""
   STUB_SSH_DOWN=1
   run "an unreachable host refuses" 1 "cannot reach" 0 "stac-old-bc"

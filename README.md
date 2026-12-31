@@ -264,7 +264,7 @@ The `scripts/` directory holds the orchestration helpers:
 | `item_create.py` | Create STAC items + update collection.json: additive for new COGs, `--rebuild` for every item, `--selftest` as its gate |
 | `web.R` | Web/viewer utilities |
 | `stacs.sh` | The pinned [`stacs`](https://github.com/NewGraphEnvironment/stacs) CLI — registers and verifies the catalogue against `stacs.toml` |
-| `config/` | Server docs + `item_unregister.sh` and `collection_unregister.sh` (the delete paths; stacs is upsert-only) — see the [add-imagery recipe](scripts/config/README.md) |
+| `config/` | Server docs + `item_unregister.sh` and `collection_unregister.sh` (the delete paths; `stacs register` is upsert-only) — see the [add-imagery recipe](scripts/config/README.md) |
 | `viewer.html` | Standalone viewer-page template for single-COG previews |
 
 Recent infrastructure work — see commit history — added client-side
