@@ -8,5 +8,5 @@
 # the tag below, so the pin lives in this one line and cannot collide with another
 # repo's install. Bump it here and nowhere else. Needs uv (brew install uv).
 set -euo pipefail
-STACS_REF=v0.1.0
+STACS_REF=v0.8.0
 exec uvx --from "git+https://github.com/NewGraphEnvironment/stacs@${STACS_REF}" stacs "$@"

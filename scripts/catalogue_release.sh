@@ -16,6 +16,9 @@ BUCKET=s3://imagery-uav-bc
 PROFILE=airvine
 STACS="$REPO/scripts/stacs.sh"
 CONFIG="$REPO/stacs.toml"
+# stacs needs the STAC host only at register, after the upload; ask for it before anything is
+# written, so a machine with none set does not leave the bucket ahead of the API.
+"$REPO/scripts/config/stac_host.sh" "$CONFIG" > /dev/null || exit 1
 # The checks below read the same API and collection stacs does.
 API=$(python3 -c 'import sys, tomllib; c = tomllib.load(open(sys.argv[1], "rb"))["catalogue"]; print(c["api"].rstrip("/") + "/collections/" + c["collection_id"])' "$CONFIG")
 

@@ -39,6 +39,10 @@ TIFS="odm_orthophoto/odm_orthophoto.tif odm_dem/dtm.tif odm_dem/dsm.tif"
 
 [ $# -ge 1 ] || { echo "usage: $(basename "$0") project-dir [project-dir ...]" >&2; exit 1; }
 
+# stacs needs the STAC host only at register, after the upload; ask for it before anything is
+# written, so a machine with none set does not leave the bucket ahead of the API.
+"$REPO/scripts/config/stac_host.sh" "$CONFIG" > /dev/null || exit 1
+
 # The alignment table must match the trees before anything is built from it (#41):
 # a cloud re-stitched since its fit, or a published or COG-tree raster that is not
 # the raw tree's (the COG step below reuses a COG that exists), would otherwise publish alignment:

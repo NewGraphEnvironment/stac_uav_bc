@@ -20,7 +20,7 @@ The public API is **read-only**: the transactions extension is off, so POST/PUT/
 
 ## Registration and verification: stacs
 
-`scripts/stacs.sh` runs the `stacs` CLI at the tag pinned on its one `STACS_REF` line (through `uvx`; no env to install). `stacs.toml` at the repo root declares this catalogue — API, collection id, bucket, the `image` asset every item must carry, and the transport to the droplet. No setting is a secret: the database password stays on the host and is named (`password_env`), never passed.
+`scripts/stacs.sh` runs the `stacs` CLI at the tag pinned on its one `STACS_REF` line (through `uvx`; no env to install). `stacs.toml` at the repo root declares this catalogue — API, collection id, bucket, the `image` asset every item must carry, and how to write on the STAC host. The host itself is not in it: each machine that registers sets `STACS_HOST` once, to the host's ssh target (`<user>@<host>`), and `register`, the two unregister scripts, `catalogue_release.sh` and `dataset_publish.sh` stop with a message when it is not set. No setting is a secret: the database password stays on the host and is named (`password_env`), never passed.
 
 ```bash
 scripts/stacs.sh verify   --config stacs.toml --out-dir /tmp/verify   # changes nothing
@@ -101,8 +101,8 @@ matters, and two steps are easy to miss:
 3. Update the row's `item` in `data/sites.csv` **and in `data/alignment_lidarbc.csv`** — both are keyed `(region, watershed, year, item)`. The fit does not change with a name, and `--check` (which the publish and release run first) refuses a row whose cloud is gone; re-running the fitter on the old path would write a phantom `no_cloud` row, not remove the stale one.
 4. `item_unregister.sh` the old ids **before** the publish or release, whose closing `stacs verify`
    otherwise fails on them. The final `aws s3 sync --delete` clears the old S3 prefix on its
-   own (prod is authoritative for the bucket), but pgstac is not driven by the sync — and stacs is
-   upsert-only, so `stacs verify` reports the old ids as orphaned until they are unregistered.
+   own (prod is authoritative for the bucket), but pgstac is not driven by the sync — and `stacs register`
+   is upsert-only, so `stacs verify` reports the old ids as orphaned until they are unregistered.
    Skipping step 2 is caught too: the release audit refuses an item JSON the collection does not link.
 
 Check for external dependents first, exactly as in the retraction recipe above.
@@ -120,7 +120,7 @@ zero items on 2026-08-29.
 2. `scripts/catalogue_release.sh <version>` with the version **explicit**. The rebuild writes the
    new id and title into the tree, the sync publishes it, and `stacs register --mode drift` finds
    the new collection unregistered and loads it beside the old one, which stays live and
-   untouched (stacs never deletes). From here the bucket holds only the new id's bodies, so the
+   untouched (`register` never deletes). From here the bucket holds only the new id's bodies, so the
    static catalogue already names the new id and pgstac's old rows are the last copy of the old
    collection. Until the tag exists, a release run without the explicit version restamps the last
    tag's number over the live one.

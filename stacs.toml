@@ -4,7 +4,7 @@
 # title built from it, into collection.json and so into every item, and an additive run
 # refuses a prod tree that names another id (#48). bucket_url is item_create.py's --s3-url
 # default; api is catalogue_release.sh's. config/item_unregister.sh and
-# config/collection_unregister.sh read host, db, api and collection_id from here.
+# config/collection_unregister.sh read db, api and collection_id from here.
 #
 # No setting is a secret. The password stays on the host, named by password_env.
 
@@ -18,9 +18,8 @@ bucket_url = "https://imagery-uav-bc.s3.amazonaws.com"
 require = "image"
 
 [transport]
-# The geoserv droplet (hostname geopro), root-only by design. stac_dem_bc reaches the
-# same machine as root@geopro over the tailnet.
-host = "root@146.190.12.8"
+# How stacs writes, over ssh to the STAC host. The host is not named here: its ssh target is
+# STACS_HOST, which each machine that registers sets once. A host set here would win over it.
 db = "stac"
 env_file = "/opt/geoserv/.env"
 workdir = "/opt/geoserv/scripts"

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Unregister (delete) STAC items from the API database (pgstac) on the geoserv
-# droplet. Registration is stacs (scripts/stacs.sh), which is upsert-only, so
+# droplet. Registration is `stacs register` (scripts/stacs.sh), which is upsert-only, so
 # deletion stays here and goes through pgstac SQL (delete_item).
 #
 # Usage:
@@ -15,8 +15,8 @@
 # handled separately; see the retraction recipe in README.md (#18).
 set -euo pipefail
 
-# Host and db are the write path's own: read from stacs.toml, so a host move
-# cannot leave the delete path pointing at the old machine (#35).
+# Host and db are the write path's own: db from stacs.toml, the host as stacs finds it
+# (stac_host.sh), so a host move cannot leave the delete path pointing at the old machine (#35).
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 # Joined with a character no setting contains, so a blank one stays in its position
 # (a whitespace IFS would collapse it and shift the rest).
@@ -24,10 +24,12 @@ CFG=$(python3 -c '
 import sys, tomllib
 t = tomllib.load(open(sys.argv[1], "rb"))
 tr, c = t["transport"], t["catalogue"]
-print("|".join([tr["host"], tr["db"], c["api"].rstrip("/"), c["collection_id"]]))' "$REPO/stacs.toml")
-IFS='|' read -r HOST DB API CID <<< "$CFG"
-[ -n "$HOST" ] && [ -n "$DB" ] && [ -n "$API" ] && [ -n "$CID" ] \
-  || { echo "ERROR: a blank setting in $REPO/stacs.toml (host='$HOST' db='$DB' api='$API' collection_id='$CID')" >&2; exit 1; }
+print("|".join([tr["db"], c["api"].rstrip("/"), c["collection_id"]]))' "$REPO/stacs.toml")
+IFS='|' read -r DB API CID <<< "$CFG"
+[ -n "$DB" ] && [ -n "$API" ] && [ -n "$CID" ] \
+  || { echo "ERROR: a blank setting in $REPO/stacs.toml (db='$DB' api='$API' collection_id='$CID')" >&2; exit 1; }
+
+HOST=$("$REPO/scripts/config/stac_host.sh" "$REPO/stacs.toml") || exit 1
 
 usage() { echo "usage: $(basename "$0") [--collection <id>] item-id [item-id ...]" >&2; exit 1; }
 COLL="$CID"
