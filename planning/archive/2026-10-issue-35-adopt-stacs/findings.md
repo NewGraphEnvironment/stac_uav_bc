@@ -31,7 +31,7 @@ the packaged version fixed:
 - stacs tags `v0.1.0` and `v0.1.1` exist; 0.1.1 is docs + doctests only. stac_dem_bc pins v0.1.0
   (stac_dem_bc#49) and is the reference adoption: `stacs.toml` at root, transport values identical
   to this repo's (`/opt/geoserv/.env`, `/opt/geoserv/scripts`, `/root/.local/bin`, user `stac`,
-  `POSTGRES_PASSWORD`, `uv run pypgstac`), host `root@geopro` there vs the IP here.
+  `POSTGRES_PASSWORD`, `uv run pypgstac`), host `<user>@<host>` there vs the IP here.
 - This repo has no pyproject / environment.yml; Python runs from conda `titiler` (3.11). stacs needs
   >=3.11. `uvx --from git+…@v0.1.0` gives an isolated, pinned install with no env to manage.
 - `stacs validate` and `audit --dir` are non-recursive (`os.listdir`) and skip `collection.json`;
@@ -70,7 +70,7 @@ The API is unaffected (pgstac rewrites links); anything walking the static catal
   `collection` changed → `FAIL: 1 item(s) name another collection`, exit 1;
   `image` renamed `data` → `FAIL: 1 item(s) lack asset 'image'`, exit 1;
   `password = "x"` in `[transport]` → `unknown key(s) in [transport]: password`, exit 2.
-- `item_unregister.sh` now resolves `root@146.190.12.8` / `stac` from `stacs.toml`; with the
+- `item_unregister.sh` now resolves `<user>@<host>` / `stac` from `stacs.toml`; with the
   toml absent it exits 1 before doing anything.
 
 ## Phase 3 measurements (2026-10-09)
@@ -95,7 +95,7 @@ Local `collection.json` (fixed links) served on loopback from one Python process
 | `scripts/stacs.sh verify --config stacs.toml --bucket-url http://127.0.0.1:<port> --out-dir …` | **IN SYNC** — 245 published, 245 registered, 0 missing / 0 orphaned / 0 changed, collection `same`; 245/245 fetched | 4 s |
 | `scripts/stacs.sh register --config stacs.toml --mode drift --dryrun --bucket-url …` | `to register: 0`, `would upsert 0 item(s) (collection: same)` | 4 s |
 | positive control: one item link pointed at a loopback copy with `title` edited | exit 1, `changed: 1`, `changed.txt` = exactly that id | — |
-| `ssh -o BatchMode=yes root@146.190.12.8 'test -f /opt/geoserv/.env && test -d /opt/geoserv/scripts'` | `host-ok` | — |
+| `ssh -o BatchMode=yes <user>@<host> 'test -f /opt/geoserv/.env && test -d /opt/geoserv/scripts'` | `host-ok` | — |
 | release gate + API checks (`catalogue_release.sh` blocks, `VERSION=1.0.3 EXPECT_ITEMS=245`) | 246 valid, audit OK, `live 1.0.3`, count 245, coverage 245/245, exit 0; `VERSION=9.9.9` → `RELEASE INCOMPLETE`, exit 1 | — |
 
 **Not exercised:** the remote load (`env_file`, `uv run pypgstac`, `STACS_LOADED`). Drift cannot write
