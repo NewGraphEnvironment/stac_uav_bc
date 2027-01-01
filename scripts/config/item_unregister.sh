@@ -1,6 +1,6 @@
 #!/bin/bash
-# Unregister (delete) STAC items from the API database (pgstac) on the geoserv
-# droplet. Registration is `stacs register` (scripts/stacs.sh), which is upsert-only, so
+# Unregister (delete) STAC items from the API database (pgstac) on the STAC
+# host. Registration is `stacs register` (scripts/stacs.sh), which is upsert-only, so
 # deletion stays here and goes through pgstac SQL (delete_item).
 #
 # Usage:

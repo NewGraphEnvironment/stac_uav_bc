@@ -1,6 +1,6 @@
 #!/bin/bash
 # Unregister (delete) a STAC collection, and every item in it, from the API database
-# (pgstac) on the geoserv droplet. THE ONE SCRIPT HERE THAT DESTROYS A COLLECTION.
+# (pgstac) on the STAC host. THE ONE SCRIPT HERE THAT DESTROYS A COLLECTION.
 #
 # It exists for a rename (#48): once the new collection is registered and verified and
 # every consumer names it, the old collection's rows come out. Registration (stacs register) is
