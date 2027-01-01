@@ -190,7 +190,7 @@ ODM carves the flight into ~250-image submodels (100 m overlap), processes each 
 ## Database
 
 - **Container name:** `postgis`
-- **Credentials:** user=`stac`, password=`stacpw`, db=`stac`
+- **User and database:** both `stac`
 - **Extensions:** PostGIS
 - **Schema:** `pgstac` (applied via `pypgstac migrate`)
 - **Roles:** `pgstac_admin`, `pgstac_ingest`, `pgstac_read`
